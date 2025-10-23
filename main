@@ -1,0 +1,74 @@
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/heavyraining/ModifiedKavoUI/refs/heads/main/main"))()
+
+local function notify(title, text, duration)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = text, Duration = duration or 3})
+	end)
+end
+
+local function bypassedTeleport(position: Vector3)
+	local character = game:GetService("Players").LocalPlayer.Character
+	if character then
+		local hrp: BasePart = character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local defaultName = hrp.Name
+			hrp.Name = defaultName .. "_inactive"
+			task.wait(0.1)
+			character:PivotTo(CFrame.new(position))
+			task.wait(0.1)
+			hrp.Name = defaultName
+		end
+	end
+end
+
+local blips = workspace:WaitForChild("Blips")
+local locationMap = {}
+local locationNames = {}
+for _, v in ipairs(blips:GetChildren()) do
+	if v:IsA("BasePart") then
+		locationMap[v.Name] = v.Position
+		table.insert(locationNames, v.Name)
+	end
+end
+table.sort(locationNames, function(a,b) return a:lower() < b:lower() end)
+
+local customDestinations = {
+	["Bank"] = Vector3.new(-128, 54, 1012)
+}
+local customNames = {}
+for name in pairs(customDestinations) do
+	table.insert(customNames, name)
+end
+table.sort(customNames, function(a,b) return a:lower() < b:lower() end)
+
+local ui = library.CreateLib("Blips Teleport", "Synapse")
+
+local tab = ui:NewTab("Main")
+local section = tab:NewSection("Locations")
+
+section:NewDropdown("Destination", "Choose a blip to teleport to", locationNames, function(name)
+	local pos = locationMap[name]
+	if pos then
+		notify("Teleport", "Teleporting to "..name, 3)
+		bypassedTeleport(pos)
+	end
+end)
+
+section:NewDropdown("Destination (Custom)", "Choose a custom position", customNames, function(name)
+	local pos = customDestinations[name]
+	if pos then
+		notify("Teleport", "Teleporting to "..name, 3)
+		bypassedTeleport(pos)
+	end
+end)
+
+local other = tab:NewSection("Other Scripts")
+other:NewButton("Infinite Yield", "Loads Infinite Yield admin commands", function()
+	loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
+end)
+
+local settingsTab = ui:NewTab("Settings")
+local uiSection = settingsTab:NewSection("UI")
+uiSection:NewKeybind("Toggle UI", "Show/Hide the UI", Enum.KeyCode.RightShift, function()
+	library:ToggleUI()
+end)
